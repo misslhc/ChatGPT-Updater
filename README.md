@@ -1,32 +1,91 @@
-﻿# ChatGPT 更新助手
+<h1 align="center">ChatGPT 更新助手</h1>
 
-Windows x64 和 ARM64 的第三方单文件工具，适合能够访问 OpenAI 官方下载源、但 Microsoft Store 更新不便的电脑。工具不需要 ChatGPT 账号，不读取聊天记录，不修改 Windows Update、商店策略或代理。
+<p align="center">
+  当 Microsoft Store 无法更新 ChatGPT 时，直接从 OpenAI 官方源下载并安装 Windows 桌面版更新。
+</p>
 
-## 使用
+<p align="center">
+  <strong><a href="https://github.com/misslhc/ChatGPT-Updater/releases/latest/download/ChatGPT-Updater.exe">↓ 下载最新版助手（EXE）</a></strong>
+  · <a href="https://github.com/misslhc/ChatGPT-Updater/releases">所有版本</a>
+  · <a href="https://github.com/misslhc/ChatGPT-Updater/issues">报告问题</a>
+</p>
 
-1. 把 `dist\ChatGPT-Updater.exe` 放在一个个人可写的本地文件夹，预留安装包和 Windows 部署需要的空间。直接双击即可，不用把源码或其他文件带走。
-2. 助手从 Windows 读取当前账户的 `OpenAI.Codex_2p2nqsd0c76g0` 版本，并通过系统代理设置访问 [OpenAI 发布清单](https://persistent.oaistatic.com/codex-app-prod/windows-release.json)。本地版本相同或更高时不会重复安装。
-3. 发现新版时，先保存工作、完全退出 ChatGPT，再点击“一键更新”。下载过程中可以取消。短暂断网时同一次操作最多重试两次，服务器支持范围请求时会从中断处继续。手动取消会清理下载，不跨程序启动续传。
-4. 助手验证 Windows 签名和包身份、版本、架构，检查许可证 XML 的基本格式。实际部署由 Windows 验证许可证并执行。请核对 Windows 管理员授权提示，遵守所在单位的软件部署要求。
-5. 部署完成后，助手重新检查当前账户的应用版本。设备预配成功但尚未注册新版时，请按提示重新登录 Windows 或重启，再打开助手核对。
+<p align="center">
+  Windows 10 / 11 · x64 / ARM64 · 单文件免安装 · <a href="https://github.com/misslhc/ChatGPT-Updater/blob/main/LICENSE">MIT</a>
+</p>
 
-MSIX 和 XML 直接保存在 EXE 同目录，文件名含本次操作的随机标识。安装结束、失败或取消时自动清理，只处理本次新建的文件。程序被强制终止、电脑断电或文件被其他程序锁定时可能残留。数字签名内嵌于 MSIX，XML 是离线许可证。
+<p align="center">
+  <img src="docs/images/available.png" width="46%" alt="发现新版本后，可对比当前版本和最新版本，点击一键更新">
+  <img src="docs/images/current.png" width="46%" alt="当前版本与官方版本一致，已启用每天 10 点 45 分检查">
+  <br>
+  <sub>界面示例 · 图中版本号和时间仅供演示</sub>
+</p>
 
-## 每日提醒
+**这是第三方开源工具，与 OpenAI 无隶属关系。** 检查版本无需管理员权限。安装 ChatGPT 时，Windows 会请求管理员授权。公司电脑请先确认允许安装。
 
-默认关闭。打开“定时检查提醒”，选择本地时间并保存。启用后创建当前用户的 Windows 计划任务，任务名为 `ChatGPT-Update-Reminder-<用户 SID>`。执行参数为 `--check-silent`，使用普通用户权限，需用户已登录。错过的检查由 Windows 按可用条件补运行。无新版或无网络时静默退出。发现新版会在右下角显示助手自己的提醒窗，约一分钟后消失。可选择查看、明天再提醒或跳过此版。定时检查不自动安装。
+## 第一次使用
 
-关闭开关即可删除计划任务。移动或删除程序前请先关闭提醒。如果已移动，请在新目录打开程序，点击提醒时间重新保存。公司策略限制计划任务时仍可手动检查。
+1. **下载助手。** 只需保存 `ChatGPT-Updater.exe`，放在个人可写的本地文件夹中。助手需要 .NET Framework 4.8 或更高版本。
+2. **双击检查。** 助手会比较当前 Windows 账户安装的 ChatGPT 和 [OpenAI 官方发布版本](https://persistent.oaistatic.com/codex-app-prod/windows-release.json)。如果显示“已是最新版本”，可以直接关闭。
+3. **安装更新。** 发现新版时，保存工作并从系统托盘退出 ChatGPT，点击“一键更新”。助手下载并校验文件后，按 Windows 提示确认授权。无需先卸载旧版。
+4. **核对结果。** 看到“更新成功”即可重新打开 ChatGPT。若显示“等待系统生效”，按提示注销并重新登录 Windows，或重启后再次检查。
 
-## 部署边界
+## 每天自动提醒
 
-依据 [OpenAI 的 Windows 离线部署说明](https://learn.chatgpt.com/docs/enterprise/windows-deployment)，仅在安装时通过正常的 UAC 授权调用系统 DISM，执行设备级预配，影响当前账户和以后创建的用户。助手不会强制结束应用、卸载旧版本、强制重启或绕过组织策略。需要管理员许可，家庭和工作设备的实际权限可能不同。
+打开 **定时检查提醒**，选好时间后点击 **保存并启用**。发现新版时，桌面右下角会出现提醒，由你决定何时安装。
 
-当前构建未使用代码签名证书签署。分享时请提醒接收者核对来源和 SHA-256。工具与 OpenAI 无隶属关系，仓库不包含 OpenAI 安装包或许可证。
+<p align="center">
+  <img src="docs/images/reminder.png" width="390" alt="桌面提醒提供查看更新、明天提醒和跳过此版三个选项">
+</p>
 
-## 构建和测试
+- 提醒默认关闭。启用后，Windows 计划任务每天在指定时间启动助手，只在当前用户已登录时运行。助手无需常驻后台。
+- 关闭开关会删除计划任务。移动或删除 EXE 前请先关闭提醒。已经移动过文件时，在新位置打开助手，点击提醒时间重新保存。
+- 如果单位限制计划任务，仍可双击助手手动检查。
 
-使用 Windows 10/11、.NET Framework 4.8 及以上、Windows PowerShell 5.1 或 PowerShell 7。构建调用系统自带的 64 位 .NET Framework C# 编译器，不需要安装第三方依赖。
+## 下载与安全
+
+| 常见问题 | 说明 |
+| --- | --- |
+| 文件从哪里下载？ | 助手来自本仓库的 [GitHub Releases](https://github.com/misslhc/ChatGPT-Updater/releases)。ChatGPT 安装包和 [离线许可证](https://persistent.oaistatic.com/codex-app-prod/ChatGPT-License.xml) 来自 OpenAI 的 `persistent.oaistatic.com`。 |
+| 哪些文件有签名？ | 助手 v1.0.0 本身未做代码签名。安装 ChatGPT 前，助手会调用 Windows 验证 MSIX 数字签名，核对包名、发布者、版本和架构。XML 是离线许可证，由 Windows 在部署时验证。 |
+| 为什么需要管理员权限？ | 按照 [OpenAI 离线部署说明](https://learn.chatgpt.com/docs/enterprise/windows-deployment)，助手调用 Windows DISM 进行设备级预配，也会影响以后创建的用户。 |
+| 会改变哪些设置？ | 助手不修改 Windows Update、商店策略或系统代理，不读取聊天记录，无需登录 ChatGPT。只有启用提醒才会创建计划任务。 |
+| 安装文件会留下来吗？ | MSIX 和 XML 暂存在助手同目录。安装结束、失败或取消后，助手只清理本次创建的文件。断电、强制结束进程或文件被占用时可能有残留。 |
+
+<details>
+<summary>核对助手 v1.0.0 的 SHA-256</summary>
+
+在下载目录打开 PowerShell，执行以下命令。
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\ChatGPT-Updater.exe
+```
+
+[助手 v1.0.0](https://github.com/misslhc/ChatGPT-Updater/releases/tag/v1.0.0) 的文件大小为 80,384 字节，对应的 SHA-256 为
+
+```text
+771177D9E73719CA5A83D9F7BCE2786B5A7B20C52CA919E1E59C7B91FE7BFC33
+```
+
+其他版本请对照相应发布页的校验值。若校验值不一致，请勿运行。
+
+</details>
+
+## 遇到问题
+
+- **检查未完成** — 在浏览器中打开 [版本清单](https://persistent.oaistatic.com/codex-app-prod/windows-release.json)。如果打不开，请检查网络、系统代理和单位网络策略。
+- **下载中断** — 同一次下载中，助手最多自动重试两次。服务器支持时会从断点继续。手动取消后再次更新会重新下载。
+- **无法写入助手目录** — 把 EXE 移到自己的可写文件夹，并确认磁盘有足够空间容纳完整安装包。
+- **部署失败** — 确认 ChatGPT 已完全退出，记录错误代码。受管理设备请联系 IT 确认安装权限。
+
+[提交问题](https://github.com/misslhc/ChatGPT-Updater/issues) 时，请附 Windows 版本、系统架构、助手版本和错误提示。截图前请遮挡用户名、公司域名和本地路径等隐私信息。
+
+## 从源码构建
+
+<details>
+<summary>展开查看构建命令和测试方法</summary>
+
+在装有 .NET Framework 4.8 或更高版本的 64 位 Windows 上，用 Windows PowerShell 5.1 或 PowerShell 7 进入仓库根目录。脚本调用系统自带的 C# 编译器，无需安装第三方依赖。
 
 ```powershell
 .\build.ps1
@@ -34,10 +93,8 @@ MSIX 和 XML 直接保存在 EXE 同目录，文件名含本次操作的随机�
 .\work\Tests.exe
 ```
 
-测试程序在 work 目录生成不同状态的界面预览。额外的 `Tests.exe schedule` 仅读取当前用户任务并在内存中创建配置，不注册任务。`build.ps1 online` 编译网络测试程序。直接运行 `work\Online.exe` 检查官方版本，添加 `verify` 参数会下载完整安装包、校验并清理，测试不调用安装。
+- 编译结果位于 `dist\ChatGPT-Updater.exe`。测试程序在 `work\` 下生成界面预览。
+- `.\work\Tests.exe schedule` 读取当前用户的任务并在内存中构造计划任务定义，不注册任务。
+- `.\build.ps1 online` 编译联网测试程序。运行 `.\work\Online.exe` 可检查官方版本。添加 `verify` 参数会下载完整安装包、校验并清理，不会执行安装。
 
-## 数据来源
-
-- [Windows 版本清单](https://persistent.oaistatic.com/codex-app-prod/windows-release.json)
-- [离线许可证](https://persistent.oaistatic.com/codex-app-prod/ChatGPT-License.xml)
-- [微软 DISM 设备预配说明](https://learn.microsoft.com/en-us/powershell/module/dism/add-appxprovisionedpackage)
+</details>
