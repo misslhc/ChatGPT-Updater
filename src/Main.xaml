@@ -1,0 +1,162 @@
+﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Name="Main" Title="ChatGPT 更新助手" Width="570" Height="625" WindowStartupLocation="CenterScreen"
+ WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="CanMinimize"
+ FontFamily="Segoe UI, Microsoft YaHei UI" Foreground="#172039" FontSize="14" TextOptions.TextFormattingMode="Display"
+ UseLayoutRounding="True">
+ <Window.Resources>
+  <Style TargetType="Button">
+   <Setter Property="Cursor" Value="Hand"/><Setter Property="Background" Value="Transparent"/>
+   <Setter Property="Foreground" Value="#606B86"/><Setter Property="Padding" Value="10,6"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="Button">
+     <Border Name="surface" CornerRadius="10" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="surface" Property="Opacity" Value=".78"/></Trigger>
+      <Trigger Property="IsPressed" Value="True"><Setter TargetName="surface" Property="Opacity" Value=".60"/></Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="surface" Property="Opacity" Value=".55"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+  </Style>
+  <Style x:Key="small" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="Width" Value="35"/><Setter Property="Height" Value="32"/><Setter Property="Padding" Value="0"/>
+   <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#ECF0FB"/></Trigger></Style.Triggers>
+  </Style>
+  <Style TargetType="CheckBox">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value>
+    <ControlTemplate TargetType="CheckBox">
+     <Border Name="track" Background="#C6CDDB" Width="44" Height="24" CornerRadius="12" Padding="3">
+      <Ellipse Name="handle" Fill="White" Width="18" HorizontalAlignment="Left"/>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsChecked" Value="True">
+       <Setter TargetName="track" Property="Background" Value="#4765F2"/>
+       <Setter TargetName="handle" Property="HorizontalAlignment" Value="Right"/>
+      </Trigger>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="track" Property="Opacity" Value=".8"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value></Setter>
+  </Style>
+ </Window.Resources>
+ <Viewbox Stretch="Uniform">
+  <Grid Width="570" Height="625">
+   <Border CornerRadius="22" Background="White" Margin="12" BorderThickness="1" BorderBrush="#DEE3ED">
+    <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity=".15" Color="#19243C"/></Border.Effect>
+   </Border>
+   <Grid Margin="39,12">
+    <Grid.RowDefinitions>
+     <RowDefinition Height="60"/><RowDefinition Height="188"/><RowDefinition Height="85"/>
+     <RowDefinition Height="130"/><RowDefinition Height="83"/><RowDefinition Height="55"/>
+    </Grid.RowDefinitions>
+    <Grid Name="Header" Background="Transparent">
+     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+      <Border CornerRadius="8" Width="27" Height="27">
+       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#7197FF" Offset="0"/><GradientStop Color="#4356EB" Offset="1"/></LinearGradientBrush></Border.Background>
+       <Path Stroke="White" StrokeThickness="2.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+           HorizontalAlignment="Center" VerticalAlignment="Center" Data="M 0,5 L 5,0 10,5 M 5,0 V 10 M 0,14 H 10"/>
+      </Border>
+      <TextBlock Text="ChatGPT 更新助手" FontWeight="SemiBold" FontSize="15.5" VerticalAlignment="Center" Margin="10,0,0,1"/>
+     </StackPanel>
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,-10,0">
+      <Button Name="About" Style="{StaticResource small}" ToolTip="关于与使用说明" AutomationProperties.Name="关于">
+       <Grid><Ellipse Stroke="#737C90" StrokeThickness="1.3" Width="16" Height="16"/><TextBlock Text="i" FontWeight="Bold" FontSize="12" HorizontalAlignment="Center" Margin="0,-1,0,0"/></Grid>
+      </Button>
+      <Rectangle Width="1" Height="12" Fill="#E1E5ED" Margin="7,0"/>
+      <Button Name="Minimize" Style="{StaticResource small}" ToolTip="最小化" AutomationProperties.Name="最小化"><Path Stroke="#495268" StrokeThickness="1.3" Data="M 0,0 H 12"/></Button>
+      <Button Name="Exit" Style="{StaticResource small}" ToolTip="关闭" AutomationProperties.Name="关闭"><Path Stroke="#495268" StrokeThickness="1.3" Data="M 0,0 L 11,11 M 11,0 L 0,11"/></Button>
+     </StackPanel>
+    </Grid>
+    <StackPanel Grid.Row="1" HorizontalAlignment="Center">
+     <Grid Width="118" Height="110" HorizontalAlignment="Center">
+      <Ellipse Fill="#F5F8FF" Width="108" Height="108"/>
+      <Ellipse Width="89" Height="89" Stroke="#DDE6FF" StrokeThickness="1.2" Fill="#EDF3FF"/>
+      <Ellipse Name="Badge" Width="70" Height="70">
+       <Ellipse.Effect><DropShadowEffect Color="#5868FD" ShadowDepth="4" BlurRadius="12" Opacity=".25" Direction="270"/></Ellipse.Effect>
+       <Ellipse.Fill><LinearGradientBrush StartPoint=".15,0" EndPoint=".9,1"><GradientStop Color="#709CFF" Offset="0"/><GradientStop Color="#3F50EA" Offset="1"/></LinearGradientBrush></Ellipse.Fill>
+      </Ellipse>
+      <Path Name="Symbol" Stroke="White" StrokeThickness="4" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" VerticalAlignment="Center" HorizontalAlignment="Center" Data="M 0,15 L 10,25 31,3"/>
+     </Grid>
+     <TextBlock Name="Status" HorizontalAlignment="Center" FontSize="25" FontWeight="SemiBold" Margin="0,5,0,0" Text="正在检查更新"/>
+     <StackPanel Margin="0,6,0,0" Orientation="Horizontal" HorizontalAlignment="Center">
+      <TextBlock Name="Detail" Text="正在连接 OpenAI" FontSize="13" Foreground="#727C91" TextTrimming="CharacterEllipsis" MaxWidth="321"/>
+      <TextBlock Text="   ·   Windows " Foreground="#828CA0" FontSize="13"/><TextBlock Name="Arch" Foreground="#727C91" FontSize="13"/>
+     </StackPanel>
+    </StackPanel>
+    <Border Grid.Row="2" Margin="1,6,1,0" Background="#F6F8FC" BorderBrush="#EDF0F7" BorderThickness="1" CornerRadius="14">
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="40"/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+       <TextBlock HorizontalAlignment="Center" Foreground="#747D90" FontSize="12" Text="当前版本"/>
+       <TextBlock Name="Current" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold" Foreground="#263049" Margin="0,3,0,0" Text="—"/>
+      </StackPanel>
+      <Path Name="Compare" Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" Stroke="#A6B0C6" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Data="M 0,7 H 20 M 13,0 L 20,7 13,14"/>
+      <StackPanel Grid.Column="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+       <TextBlock HorizontalAlignment="Center" Foreground="#747D90" FontSize="12" Text="最新版本"/>
+       <TextBlock Name="Latest" HorizontalAlignment="Center" FontSize="18" FontWeight="SemiBold" Foreground="#4358D5" Margin="0,3,0,0" Text="—"/>
+      </StackPanel>
+     </Grid>
+    </Border>
+    <Grid Grid.Row="3">
+     <StackPanel VerticalAlignment="Center">
+      <ProgressBar Name="Progress" Visibility="Collapsed" Margin="12,0,12,10" Height="4" BorderThickness="0" Foreground="#506CFC" Background="#E8EFFF"/>
+      <Button Name="Action" Height="44" Width="200" Background="#405CEC" Foreground="White" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center">
+       <StackPanel Orientation="Horizontal"><Path Name="ActionIcon" Stroke="White" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeThickness="1.7" Margin="0,0,9,0" VerticalAlignment="Center"/>
+        <TextBlock Name="ActionText" Text="检查更新"/>
+       </StackPanel>
+      </Button>
+      <TextBlock Name="Note" Text="正在读取官方版本清单…" FontSize="12.5" Margin="0,12,0,0" Foreground="#707C94" TextWrapping="Wrap" TextAlignment="Center" MaxHeight="36"/>
+     </StackPanel>
+    </Grid>
+    <Border Grid.Row="4" BorderBrush="#EDF0F6" BorderThickness="0,1,0,1" Padding="4,0">
+     <Grid>
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+       <Border Width="38" Height="38" Background="#EFF3FF" CornerRadius="12">
+        <Path Stroke="#5266D9" StrokeThickness="1.7" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M 1,16 L 3,13 V 8 A 7,7 0 0 1 17,8 V 13 L 19,16 Z M 8,19 Q 10,22 12,19 M 10,0 V 1" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+       </Border>
+       <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+        <TextBlock FontSize="14" FontWeight="SemiBold" Text="定时检查提醒"/>
+        <TextBlock Name="ScheduleHint" Foreground="#747F95" Text="仅在打开助手时检查更新" Margin="0,4,0,0" FontSize="12"/>
+       </StackPanel>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+       <Button Name="TimeButton" Visibility="Collapsed" Background="#F1F4FE" Foreground="#425CD3" Padding="12,7" Margin="0,0,14,0" ToolTip="更改每日检查时间">每天 10:00</Button>
+       <CheckBox Name="Toggle" VerticalAlignment="Center" AutomationProperties.Name="启用每日检查提醒"/>
+      </StackPanel>
+     </Grid>
+    </Border>
+    <Grid Grid.Row="5" Margin="4,0">
+     <Button Name="Source" HorizontalAlignment="Left" VerticalAlignment="Center" Padding="1,5" Foreground="#758097" FontSize="12" ToolTip="从 persistent.oaistatic.com 下载，点击查看 OpenAI 部署说明">
+      <StackPanel Orientation="Horizontal">
+       <Path Stroke="#7787A8" StrokeThickness="1.3" StrokeLineJoin="Round" VerticalAlignment="Center" Data="M 0,3 L 6,0 12,3 V 7 Q 12,12 6,15 Q 0,12 0,7 Z M 3,7 L 5,9 9,5"/>
+       <TextBlock Text="OpenAI 官方下载源  ↗" Margin="7,0,0,0"/>
+      </StackPanel>
+     </Button>
+     <TextBlock Name="CheckedAt" Text="尚未检查" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#758097" FontSize="12"/>
+    </Grid>
+   </Grid>
+<Border Name="Overlay" Visibility="Collapsed" Background="#68101C36" Margin="12" CornerRadius="20">
+    <Border Background="White" CornerRadius="20" VerticalAlignment="Center" HorizontalAlignment="Center" Width="384" Padding="26">
+     <StackPanel>
+      <TextBlock FontSize="20" FontWeight="SemiBold" Text="每日检查时间"/>
+      <TextBlock Margin="0,10,0,18" Foreground="#6C7590" FontSize="13" TextWrapping="Wrap" Text="启用后会创建 Windows 计划任务。每天在所选时间检查，仅在你已登录时运行，无需常驻后台。"/>
+      <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
+       <ComboBox Name="Hours" Width="102" FontSize="20" Padding="15,6" MaxDropDownHeight="210" AutomationProperties.Name="小时"/>
+       <TextBlock Text="∶" FontSize="20" Margin="12,0" VerticalAlignment="Center"/>
+       <ComboBox Name="Minutes" Width="102" FontSize="20" Padding="15,6" MaxDropDownHeight="210" AutomationProperties.Name="分钟"/>
+      </StackPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+       <Button Name="CancelTime" Width="72" Height="38" Margin="0,0,8,0">取消</Button>
+       <Button Name="SaveTime" Width="116" Height="38" Foreground="White" Background="#405CEC">保存并启用</Button>
+      </StackPanel>
+     </StackPanel>
+    </Border>
+   </Border>
+  </Grid>
+ </Viewbox>
+</Window>
+
+
