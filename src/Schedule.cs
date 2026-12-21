@@ -11,6 +11,7 @@ namespace Updater {
         const string Args="--check-silent";
         readonly string sid=WindowsIdentity.GetCurrent().User.Value;
         readonly string path=Process.GetCurrentProcess().MainModule.FileName;
+        // Keep the task ID, author and arguments compatible with 1.0, regardless of EXE path.
         string Name { get { return "ChatGPT-Update-Reminder-"+sid; } }
         dynamic root;
         dynamic service;
@@ -18,6 +19,11 @@ namespace Updater {
             service=Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service",true));
             service.Connect();
             root=service.GetFolder(@"\");
+        }
+        internal Schedule(object folder,object scheduler,string executable) {
+            root=folder;
+            service=scheduler;
+            path=executable;
         }
         dynamic Read() {
             dynamic task;
@@ -34,6 +40,18 @@ namespace Updater {
         public int Hour=10, Minute=0;
         public string Reminded="";
         public bool Moved;
+        string registeredPath;
+        internal void AdoptEarlierVersion() {
+            if(!Enabled || !Moved) return;
+            var current=FileVersionInfo.GetVersionInfo(path);
+            if(File.Exists(registeredPath)) {
+                var previous=FileVersionInfo.GetVersionInfo(registeredPath);
+                Version oldVersion,newVersion;
+                if(previous.ProductName!=current.ProductName || !Version.TryParse(previous.FileVersion,out oldVersion) ||
+                   !Version.TryParse(current.FileVersion,out newVersion) || oldVersion>=newVersion) return;
+            }
+            Save(true,Hour,Minute,Reminded);
+        }
         public void Load() {
             dynamic t=Read();
             if(t==null) { Enabled=false; Reminded=""; Moved=false; return; }
@@ -42,7 +60,8 @@ namespace Updater {
             var start=DateTime.Parse((string)d.Triggers[1].StartBoundary,CultureInfo.InvariantCulture);
             Hour=start.Hour; Minute=start.Minute;
             Reminded=(string)d.RegistrationInfo.Description ?? "";
-            Moved=!String.Equals(path,(string)d.Actions[1].Path,StringComparison.OrdinalIgnoreCase);
+            registeredPath=(string)d.Actions[1].Path;
+            Moved=!String.Equals(path,registeredPath,StringComparison.OrdinalIgnoreCase);
         }
         public dynamic Build(int hour,int minute,string reminded) {
             dynamic d=service.NewTask(0);
@@ -74,6 +93,7 @@ namespace Updater {
             } else {
                 if(hour<0 || hour>23 || minute<0 || minute>59) throw new ArgumentOutOfRangeException();
                 dynamic d=Build(hour,minute,reminded);
+                // Update the validated definition in place. A concurrent create must not overwrite another task.
                 root.RegisterTaskDefinition(Name,d,existing==null ? 2 : 4,sid,null,3,null);
             }
             Load();

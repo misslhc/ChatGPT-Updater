@@ -1,7 +1,7 @@
 <h1 align="center">ChatGPT 更新助手</h1>
 
 <p align="center">
-  当 Microsoft Store 无法更新 ChatGPT 时，直接从 OpenAI 官方源下载并安装 Windows 桌面版更新。
+  选择 OpenAI 官方离线源或微软商店，检查并安装 ChatGPT Windows 桌面版更新。
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/available.png" width="46%" alt="发现新版本后，可对比当前版本和最新版本，点击一键更新">
+  <img src="docs/images/store.png" width="46%" alt="发现新版本后，显示当前版本和微软商店版本，点击一键更新">
   <img src="docs/images/current.png" width="46%" alt="当前版本与官方版本一致，已启用每天 10 点 45 分检查">
   <br>
   <sub>界面示例 · 图中版本号和时间仅供演示</sub>
@@ -26,9 +26,16 @@
 ## 第一次使用
 
 1. **下载助手。** 只需保存 `ChatGPT-Updater.exe`，放在个人可写的本地文件夹中。助手需要 .NET Framework 4.8 或更高版本。
-2. **双击检查。** 助手会比较当前 Windows 账户安装的 ChatGPT 和 [OpenAI 官方发布版本](https://persistent.oaistatic.com/codex-app-prod/windows-release.json)。如果显示“已是最新版本”，可以直接关闭。
+2. **选择更新源。** 默认检查 OpenAI 官方离线源。点击顶部“微软商店”即可切换并重新检查。只比较所选源和本机版本，失败时不自动换源，本地版本更高时不降级。
 3. **安装更新。** 发现新版时，保存工作并从系统托盘退出 ChatGPT，点击“一键更新”。助手下载并校验文件后，按 Windows 提示确认授权。无需先卸载旧版。
 4. **核对结果。** 看到“更新成功”即可重新打开 ChatGPT。若显示“等待系统生效”，按提示注销并重新登录 Windows，或重启后再次检查。
+
+## 两个更新源
+
+- **OpenAI 官方离线** 读取 [OpenAI 版本清单](https://persistent.oaistatic.com/codex-app-prod/windows-release.json)，按架构下载对应版本。
+- **微软商店** 读取 [ChatGPT](https://apps.microsoft.com/detail/9PLM9XGG6VKS) 的美国区目录，点击更新时向微软零售服务获取匹配版本、架构和摘要的临时下载地址。整个过程无需第三方索引、WinGet 或本机商店扫描。接口或发布进度变化可能导致暂时无法下载，请稍后重新检查。
+
+检查期间可切换，下载和部署时会锁定选择。手动检查和每日提醒共用用户设置 `%LOCALAPPDATA%\ChatGPT-Update-Helper\source.txt`。
 
 ## 每天自动提醒
 
@@ -39,21 +46,21 @@
 </p>
 
 - 提醒默认关闭。启用后，Windows 计划任务每天在指定时间启动助手，只在当前用户已登录时运行。助手无需常驻后台。
-- 关闭开关会删除计划任务。移动或删除 EXE 前请先关闭提醒。已经移动过文件时，在新位置打开助手，点击提醒时间重新保存。
+- 每个用户只保留一个任务。覆盖原 EXE 后任务继续有效。换路径运行新版会接管已启用的旧版任务，并保留时间和跳过的版本。重复保存只更新这一个任务。若提示路径已变化，请点击时间重新保存。关闭开关会删除任务。
 - 如果单位限制计划任务，仍可双击助手手动检查。
 
 ## 下载与安全
 
 | 常见问题 | 说明 |
 | --- | --- |
-| 文件从哪里下载？ | 助手来自本仓库的 [GitHub Releases](https://github.com/misslhc/ChatGPT-Updater/releases)。ChatGPT 安装包和 [离线许可证](https://persistent.oaistatic.com/codex-app-prod/ChatGPT-License.xml) 来自 OpenAI 的 `persistent.oaistatic.com`。 |
-| 哪些文件有签名？ | 助手 v1.0.0 本身未做代码签名。安装 ChatGPT 前，助手会调用 Windows 验证 MSIX 数字签名，核对包名、发布者、版本和架构。XML 是离线许可证，由 Windows 在部署时验证。 |
+| 文件从哪里下载？ | 助手来自本仓库的 [GitHub Releases](https://github.com/misslhc/ChatGPT-Updater/releases)。安装包来自 OpenAI 或微软。两种模式的 [离线许可证](https://persistent.oaistatic.com/codex-app-prod/ChatGPT-License.xml) 来自 OpenAI 的 `persistent.oaistatic.com`。 |
+| 哪些文件有签名？ | 助手本身未做代码签名。微软可能返回 HTTP 临时链接，助手仅接受限定的微软分发域名，禁止重定向，使用微软 HTTPS 目录的大小和 SHA-256 核对商店包。安装 ChatGPT 前，助手会调用 Windows 验证 MSIX 数字签名，核对包名、发布者、版本和架构。XML 是离线许可证，由 Windows 在部署时验证。 |
 | 为什么需要管理员权限？ | 按照 [OpenAI 离线部署说明](https://learn.chatgpt.com/docs/enterprise/windows-deployment)，助手调用 Windows DISM 进行设备级预配，也会影响以后创建的用户。 |
 | 会改变哪些设置？ | 助手不修改 Windows Update、商店策略或系统代理，不读取聊天记录，无需登录 ChatGPT。只有启用提醒才会创建计划任务。 |
 | 安装文件会留下来吗？ | MSIX 和 XML 暂存在助手同目录。安装结束、失败或取消后，助手只清理本次创建的文件。断电、强制结束进程或文件被占用时可能有残留。 |
 
 <details>
-<summary>核对助手 v1.0.0 的 SHA-256</summary>
+<summary>核对历史发布版 v1.0.0 的 SHA-256</summary>
 
 在下载目录打开 PowerShell，执行以下命令。
 
@@ -73,7 +80,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\ChatGPT-Updater.exe
 
 ## 遇到问题
 
-- **检查未完成** — 在浏览器中打开 [版本清单](https://persistent.oaistatic.com/codex-app-prod/windows-release.json)。如果打不开，请检查网络、系统代理和单位网络策略。
+- **检查未完成** — 检查所选来源的网络连接。官方离线源使用 `persistent.oaistatic.com`。商店模式需访问 `displaycatalog.mp.microsoft.com`、`tas01.cwsapp.update.microsoft.com` 和微软分发服务器。
 - **下载中断** — 同一次下载中，助手最多自动重试两次。服务器支持时会从断点继续。手动取消后再次更新会重新下载。
 - **无法写入助手目录** — 把 EXE 移到自己的可写文件夹，并确认磁盘有足够空间容纳完整安装包。
 - **部署失败** — 确认 ChatGPT 已完全退出，记录错误代码。受管理设备请联系 IT 确认安装权限。
@@ -95,6 +102,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\ChatGPT-Updater.exe
 
 - 编译结果位于 `dist\ChatGPT-Updater.exe`。测试程序在 `work\` 下生成界面预览。
 - `.\work\Tests.exe schedule` 读取当前用户的任务并在内存中构造计划任务定义，不注册任务。
-- `.\build.ps1 online` 编译联网测试程序。运行 `.\work\Online.exe` 可检查官方版本。添加 `verify` 参数会下载完整安装包、校验并清理，不会执行安装。
+- `.\build.ps1 online` 编译联网测试程序。运行 `.\work\Online.exe` 检查 OpenAI 清单，`.\work\Online.exe store` 检查商店版本，`.\work\Online.exe store link` 验证取链。两种模式均可追加 `verify` 下载、验证并清理完整安装包，例如 `.\work\Online.exe store verify`。不会安装 ChatGPT。
+- `.\work\Tests.exe replace <旧版EXE路径> <新版EXE路径>` 在内存中模拟新版接管、重复启用和关闭，不写入真实任务。
 
 </details>

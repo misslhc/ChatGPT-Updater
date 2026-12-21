@@ -11,7 +11,81 @@ using System.Linq;
 using System.Xml.Linq;
 
 namespace Updater {
+    // Exercise real task definitions without ever registering them with Windows.
+    internal sealed class TestFolder {
+        public string Name;
+        public dynamic Definition;
+        public bool Enabled { get {return Definition.Settings.Enabled;} }
+        public object GetTask(string name) {
+            if(Name!=name) throw new FileNotFoundException();
+            return this;
+        }
+        public void RegisterTaskDefinition(string name,object definition,int flags,string sid,object password,int logon,object sddl) {
+            if(name!="ChatGPT-Update-Reminder-"+sid || (Name==null?flags!=2:flags!=4)) throw new Exception("Duplicate task");
+            Name=name;
+            Definition=definition;
+        }
+        public void DeleteTask(string name,int flags) {
+            if(name!=Name) throw new Exception("Wrong task");
+            Name=null;
+            Definition=null;
+        }
+    }
     class Tests {
+        static void ScheduleTests(string oldPath,string newPath) {
+            var folder=new TestFolder();
+            dynamic service=Activator.CreateInstance(Type.GetTypeFromProgID("Schedule.Service",true));
+            service.Connect();
+            var old=new Schedule(folder,(object)service,oldPath);
+            var newer=new Schedule(folder,(object)service,newPath);
+            old.Save(true,10,45,"26.1.2.3");
+            newer.Load();
+            newer.AdoptEarlierVersion();
+            old.Load();
+            Assert(old.Moved && !newer.Moved && newer.Enabled && newer.Hour==10 && newer.Minute==45 &&
+                newer.Reminded=="26.1.2.3","new EXE takes over, preserve reminder and skip");
+            old.AdoptEarlierVersion();
+            newer.Save(true,14,15,"");
+            newer.Save(true,14,15,"");
+            Assert((bool)(folder.Definition.Actions.Count==1 && folder.Definition.Triggers.Count==1 &&
+                folder.Definition.Actions[1].Path==newPath && folder.Definition.Settings.MultipleInstances==2),
+                "single task/action/trigger, repeated save");
+            folder.Definition.RegistrationInfo.Author="Someone else";
+            try {newer.Save(true,11,22,""); throw new Exception("Foreign task replaced");}
+            catch(InvalidOperationException) {Console.WriteLine("PASS guard foreign task");}
+            folder.Definition.RegistrationInfo.Author="ChatGPT Update Helper / 1";
+            newer.Save(false,0,0,"");
+            Assert(folder.Name==null,"disable one task");
+        }
+
+        static Release StoreTests() {
+            string hash="ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0=";
+            string json=@"{""Product"":{""ProductId"":""9PLM9XGG6VKS"",""DisplaySkuAvailabilities"":[{""Sku"":{""Properties"":{""Packages"":[{
+                ""PackageFamilyName"":""OpenAI.Codex_2p2nqsd0c76g0"",""PackageFormat"":""Msix"",
+                ""PackageFullName"":""OpenAI.Codex_26.1215.5372.0_x64__2p2nqsd0c76g0"",
+                ""MaxDownloadSizeInBytes"":3,""HashAlgorithm"":""SHA256"",""Hash"":""HASH""
+            }]}}}]}}".Replace("HASH",hash);
+            var r=Store.Parse(json,"x64");
+            Assert(r.Source==UpdateSource.Store && r.Number==new Version("26.1215.5372.0"),"store x64");
+            Assert(Store.Parse(json.Replace("x64","arm64"),"arm64").Arch=="arm64","store ARM64");
+            Reject(()=>Store.Parse(json,"arm64"),"wrong store architecture");
+            Reject(()=>Store.Parse(json.Replace("9PLM9XGG6VKS","Other"),"x64"),"wrong store app");
+            Reject(()=>Store.Parse(json.Replace(hash,"invalid"),"x64"),"invalid SHA-256");
+            var token=CancellationToken.None;
+            Store.Verify(new MemoryStream(Encoding.ASCII.GetBytes("abc")),r,token);
+            Reject(()=>Store.Verify(new MemoryStream(new byte[3]),r,token),"incorrect SHA-256");
+            Reject(()=>Store.Verify(new MemoryStream(new byte[4]),r,token),"incorrect size");
+            string url="http://tlu.dl.delivery.mp.microsoft.com/filestreamingservice/files/"+Guid.NewGuid()+"?P1=123";
+            Assert(Store.Allowed(url) && !Store.Allowed(url.Replace(".com/",".com.evil.com/")) &&
+                !Store.Allowed(url.Replace("http:","file:")) && !Store.Allowed(url.Replace("tlu.","evil@tlu.")),"CDN allowlist");
+            XNamespace ns="http://www.microsoft.com/SoftwareDistribution/Server/ClientWebService";
+            var links=new XElement("links",new XElement(ns+"FileLocation",new XElement(ns+"Url",url),new XElement(ns+"FileDigest","test")));
+            Assert(RetailLinks.PickUrl(links,"test")==url,"match temporary URL");
+            Reject(()=>RetailLinks.PickUrl(links,"other"),"mismatched download");
+            Assert(SourcePreference.Parse("Store")==UpdateSource.Store && SourcePreference.Parse("Official")==UpdateSource.Official,"independent source settings");
+            Reject(()=>SourcePreference.Parse("unknown"),"unknown source");
+            return r;
+        }
         static void Assert(bool v,string name) {
             if(!v)throw new Exception("FAILED: "+name);
             Console.WriteLine("PASS "+name);
@@ -33,6 +107,10 @@ namespace Updater {
         [STAThread]
         static int Main(string[] args) {
             try {
+                if(args.Length==3 && args[0]=="replace") {
+                    ScheduleTests(Path.GetFullPath(args[1]),Path.GetFullPath(args[2]));
+                    return 0;
+                }
                 if(args.Length==1 && args[0]=="schedule") {
                     var s=new Schedule();s.Load();
                     Console.WriteLine("Current user registered: "+Local.Installed()+", reminder="+s.Enabled);
@@ -83,12 +161,17 @@ namespace Updater {
                 try {pair.Download(r,null,new CancellationToken(true));}catch(OperationCanceledException){}
                 Assert(pair.Clean() && Directory.GetFiles(scratch).Length==0,"cancel and clean");
                 Directory.Delete(scratch);
+                var store=StoreTests();
                 var app=new Application();
                 var p=new PanelWindow();
                 Version old=new Version("26.1201.5006.0");
                 p.ShowSchedule(false,10,0,false);
                 p.Render(old,r);
                 Image(p.Win,"available");
+                p.SelectSource(UpdateSource.Store);
+                p.Render(new Version("26.1215.2850.0"),store);
+                Image(p.Win,"store");
+                p.SelectSource(UpdateSource.Official);
                 p.Render(r.Number,r);
                 p.ShowSchedule(true,10,45,false);
                 Image(p.Win,"current");

@@ -6,7 +6,14 @@ namespace Updater {
     class Online {
         static int Main(string[] args) {
             ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
-            var r=Release.Fetch(CancellationToken.None);
+            bool store=args.Length>0 && args[0]=="store";
+            if(store) args=System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Skip(args,1));
+            var r=Release.Fetch(store?UpdateSource.Store:UpdateSource.Official,CancellationToken.None);
+            Console.WriteLine("Source="+r.Source);
+            if(args.Length==1 && args[0]=="link") {
+                Console.WriteLine("Download host: "+new Uri(r.Resolve(CancellationToken.None)).Host);
+                return 0;
+            }
             Console.WriteLine("installed={0} latest={1} arch={2}",Local.Installed(),r.Number,r.Arch);
 
             if(args.Length==2 && args[0]=="resume") {
@@ -23,7 +30,7 @@ namespace Updater {
                             if(n==0) throw new EndOfStreamException();
                             output.Write(data,0,n);
                         }
-                        Release.Transfer(r.Url,output,4294967296L,null,CancellationToken.None);
+                        Release.Transfer(r.Resolve(CancellationToken.None),output,4294967296L,null,CancellationToken.None);
                         if(output.Length!=input.Length) throw new IOException("Unexpected length");
                         Console.WriteLine("Resumed: "+prefix+" -> "+output.Length);
                     }

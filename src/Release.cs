@@ -57,6 +57,14 @@ namespace Updater {
         public const string Feed=Root+"windows-release.json", License=Root+"ChatGPT-License.xml";
         public Version Number;
         public string Url, Arch;
+        public UpdateSource Source;
+        public string Hash, Moniker;
+        public long Size;
+        public Guid Category;
+        public string Label {get{return Source==UpdateSource.Store?"微软商店":"OpenAI 官方离线";}}
+        public string Resolve(CancellationToken token) {
+            return Source==UpdateSource.Store ? RetailLinks.Resolve(this,token) : Url;
+        }
         public DateTime Date;
         public bool Newer(Version installed) { return installed==null || Number>installed; }
 
@@ -86,7 +94,10 @@ namespace Updater {
                     return new Release {Number=version, Url=expected, Date=released.LocalDateTime, Arch=arch};
             throw new InvalidDataException("未找到匹配的官方安装包地址，已停止下载。");
         }
-        public static Release Fetch(CancellationToken token) {
+        public static Release Fetch(UpdateSource source,CancellationToken token) {
+            token.ThrowIfCancellationRequested();
+            if(source==UpdateSource.Store) return Store.Fetch(token);
+            if(source!=UpdateSource.Official) throw new ArgumentOutOfRangeException("source");
             using(var buffer=new MemoryStream()) {
                 Transfer(Feed,buffer,65536,null,token);
                 return Parse(Encoding.UTF8.GetString(buffer.ToArray()).TrimStart('\uFEFF'), Local.Architecture);
@@ -111,7 +122,7 @@ namespace Updater {
             var request=(HttpWebRequest)WebRequest.Create(url);
             if(start>0) request.AddRange(start);
             request.AllowAutoRedirect=false;
-            request.UserAgent="ChatGPT-Update-Helper/1.0 (Windows)";
+            request.UserAgent="ChatGPT-Update-Helper/1.1 (Windows)";
             request.CachePolicy=new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
             request.Timeout=20000;
             request.ReadWriteTimeout=30000;

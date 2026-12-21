@@ -8,18 +8,29 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Windows.Threading;
+using System.Windows.Media.Imaging;
 
 [assembly: AssemblyTitle("ChatGPT 更新助手")]
 [assembly: AssemblyDescription("ChatGPT 桌面版第三方更新助手")]
 [assembly: AssemblyProduct("ChatGPT 更新助手")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace Updater {
     internal static class Program {
         internal static Window Load(string name) {
-            using(var stream=Assembly.GetExecutingAssembly().GetManifestResourceStream(name+".xaml"))
-                return (Window)XamlReader.Load(stream);
+            var assembly=Assembly.GetExecutingAssembly();
+            Window win;
+            using(var stream=assembly.GetManifestResourceStream(name+".xaml"))
+                win=(Window)XamlReader.Load(stream);
+            using(var stream=assembly.GetManifestResourceStream("App.png")) {
+                var icon=BitmapFrame.Create(stream,BitmapCreateOptions.None,BitmapCacheOption.OnLoad);
+                win.Icon=icon;
+                ((Image)win.FindName("AppMark")).Source=icon;
+                var badge=win.FindName("BadgeMark") as Image;
+                if(badge!=null) badge.Source=icon;
+            }
+            return win;
         }
         [STAThread]
         static void Main(string[] args) {
@@ -63,10 +74,11 @@ namespace Updater {
 
         internal static Window Popup(Version local,Release r) {
             var win=Load("Reminder");
+            ((TextBlock)win.FindName("ReminderTitle")).Text="ChatGPT 有新版本  ·  "+r.Label;
             var area=SystemParameters.WorkArea;
             win.Left=area.Right-win.Width-6;
             win.Top=area.Bottom-win.Height-6;
-            ((TextBlock)win.FindName("Versions")).Text=local+"    →    "+r.Number;
+            ((TextBlock)win.FindName("Versions")).Text="当前 "+local+"     新版 "+r.Number;
             var style=(Style)Load("Main").Resources[typeof(Button)];
             foreach(var name in new[]{"View","Later","Skip"})
                 ((Button)win.FindName(name)).Style=style;
@@ -78,8 +90,9 @@ namespace Updater {
             if(!schedule.Enabled || schedule.Moved) return false;
             var local=Local.Installed();
             if(local==null) return false;
-            var r=Release.Fetch(CancellationToken.None);
-            if(!r.Newer(local) || schedule.Reminded==r.Number.ToString()) return false;
+            var r=Release.Fetch(SourcePreference.Load(),CancellationToken.None);
+            schedule.Load();
+            if(!schedule.Enabled || schedule.Moved || !r.Newer(local) || schedule.Reminded==r.Number.ToString()) return false;
             var win=Popup(local,r);
             bool open=false,skip=false;
             ((Button)win.FindName("View")).Click+=(s,e)=>{open=true;win.Close();};

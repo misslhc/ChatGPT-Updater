@@ -80,18 +80,21 @@ namespace Updater {
             License=Path.Combine(directory,"ChatGPT-License-"+key+".xml");
         }
         public void Download(Release r,Action<long,long,double> progress,CancellationToken token) {
+            var url=r.Resolve(token);
             using(var f=new FileStream(Package,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
                 ownPackage=true;
-                Release.Transfer(r.Url,f,4294967296L,progress,token);
+                Release.Transfer(url,f,r.Source==UpdateSource.Store?r.Size:4294967296L,progress,token);
             }
             using(var f=new FileStream(License,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
                 ownLicense=true;
                 Release.Transfer(Release.License,f,1048576,null,token);
             }
         }
-        public T Verified<T>(Release r,Func<T> action) {
+        public T Verified<T>(Release r,Func<T> action,CancellationToken token=default(CancellationToken)) {
             using(var msix=File.Open(Package,FileMode.Open,FileAccess.Read,FileShare.Read))
             using(var xml=File.Open(License,FileMode.Open,FileAccess.Read,FileShare.Read)) {
+                if(r.Source==UpdateSource.Store) Store.Verify(msix,r,token);
+                token.ThrowIfCancellationRequested();
                 Trust.Signature(Package);
                 Trust.Identity(msix,xml,r);
                 return action();
