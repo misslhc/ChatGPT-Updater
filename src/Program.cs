@@ -13,8 +13,8 @@ using System.Windows.Media.Imaging;
 [assembly: AssemblyTitle("ChatGPT 更新助手")]
 [assembly: AssemblyDescription("ChatGPT 桌面版第三方更新助手")]
 [assembly: AssemblyProduct("ChatGPT 更新助手")]
-[assembly: AssemblyVersion("1.1.0.0")]
-[assembly: AssemblyFileVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace Updater {
     internal static class Program {

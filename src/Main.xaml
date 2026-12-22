@@ -68,7 +68,7 @@
    <Border CornerRadius="22" Background="White" Margin="12" BorderThickness="1" BorderBrush="#DEE3ED">
     <Border.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity=".15" Color="#19243C"/></Border.Effect>
    </Border>
-   <Grid Margin="39,12">
+   <Grid Name="MainContent" Margin="39,12">
     <Grid.RowDefinitions>
      <RowDefinition Height="60"/><RowDefinition Height="244"/><RowDefinition Height="85"/>
      <RowDefinition Height="130"/><RowDefinition Height="83"/><RowDefinition Height="55"/>
@@ -161,7 +161,52 @@
      <TextBlock Name="CheckedAt" Text="尚未检查" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#758097" FontSize="12"/>
     </Grid>
    </Grid>
-<Border Name="Overlay" Visibility="Collapsed" Background="#68101C36" Margin="12" CornerRadius="20">
+   <Border Name="DiskOverlay" Visibility="Collapsed" Background="#74101C36" Margin="12" CornerRadius="20" KeyboardNavigation.TabNavigation="Cycle">
+    <Border Background="White" CornerRadius="20" VerticalAlignment="Center" HorizontalAlignment="Center" Width="424" Padding="26">
+     <StackPanel>
+      <TextBlock FontSize="20" FontWeight="SemiBold" Text="选择 ChatGPT 安装磁盘"/>
+      <TextBlock Margin="0,8,0,15" Foreground="#66718B" FontSize="13" TextWrapping="Wrap" Text="Windows 管理安装目录，后续更新将沿用原磁盘。"/>
+      <ListBox Name="Disks" BorderThickness="0" Background="Transparent" MaxHeight="222" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="可用安装磁盘">
+       <ListBox.ItemContainerStyle>
+        <Style TargetType="ListBoxItem">
+         <Setter Property="Cursor" Value="Hand"/>
+         <Setter Property="Template"><Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+           <Border Name="card" CornerRadius="11" Background="#F6F8FC" BorderThickness="1" BorderBrush="#E5EAF4" Padding="14,13" Margin="0,2,0,5">
+            <Grid>
+             <StackPanel Orientation="Horizontal">
+              <Grid Width="17" Height="17" Margin="0,0,12,0">
+               <Ellipse Stroke="#98A5BD" StrokeThickness="1.5" Name="ring"/>
+               <Ellipse Width="9" Height="9" Fill="#405CEC" Visibility="Hidden" Name="dot"/>
+              </Grid>
+              <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="#223350"/>
+             </StackPanel>
+             <TextBlock Text="{Binding FreeText}" Foreground="#526383" VerticalAlignment="Center" FontSize="13" HorizontalAlignment="Right"/>
+            </Grid>
+           </Border>
+           <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="card" Property="Background" Value="#F0F4FF"/></Trigger>
+            <Trigger Property="IsSelected" Value="True">
+             <Setter TargetName="card" Property="Background" Value="#F0F4FF"/>
+             <Setter TargetName="card" Property="BorderBrush" Value="#566FEB"/>
+             <Setter TargetName="ring" Property="Stroke" Value="#405CEC"/>
+             <Setter TargetName="dot" Property="Visibility" Value="Visible"/>
+            </Trigger>
+           </ControlTemplate.Triggers>
+          </ControlTemplate>
+         </Setter.Value></Setter>
+        </Style>
+       </ListBox.ItemContainerStyle>
+      </ListBox>
+      <TextBlock Name="DiskNote" TextWrapping="Wrap" Foreground="#536482" FontSize="13" LineHeight="21" MinHeight="46" Margin="0,10,0,0"/>
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Margin="0,17,0,0">
+       <Button Name="CancelDisk" Width="76" Height="39" Margin="0,0,10,0">取消</Button>
+       <Button Name="ConfirmDisk" Height="39" Width="132" Background="#405CEC" Foreground="White" FontWeight="SemiBold">下载安装</Button>
+      </StackPanel>
+     </StackPanel>
+    </Border>
+   </Border>
+   <Border Name="Overlay" Visibility="Collapsed" Background="#68101C36" Margin="12" CornerRadius="20">
     <Border Background="White" CornerRadius="20" VerticalAlignment="Center" HorizontalAlignment="Center" Width="384" Padding="26">
      <StackPanel>
       <TextBlock FontSize="20" FontWeight="SemiBold" Text="每日检查时间"/>

@@ -97,7 +97,7 @@ namespace Updater {
             var req=(HttpWebRequest)WebRequest.Create(url);
             req.AllowAutoRedirect=false;
             req.AutomaticDecompression=DecompressionMethods.GZip | DecompressionMethods.Deflate;
-            req.UserAgent="ChatGPT-Update-Helper/1.1 (Windows)";
+            req.UserAgent="ChatGPT-Update-Helper/1.2 (Windows)";
             req.Timeout=req.ReadWriteTimeout=20000;
             req.CachePolicy=new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
             using(token.Register(req.Abort)) {

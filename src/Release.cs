@@ -30,6 +30,10 @@ namespace Updater {
             }
         }
         public static Version Installed() {
+            var package=FindPackage();
+            return package==null ? null : package.Version;
+        }
+        internal static InstalledPackage FindPackage() {
             const string family = "OpenAI.Codex_2p2nqsd0c76g0";
             uint count=0, size=0;
             int code = GetPackagesByPackageFamily(family, ref count, IntPtr.Zero, ref size, IntPtr.Zero);
@@ -40,12 +44,14 @@ namespace Updater {
             try {
                 code = GetPackagesByPackageFamily(family, ref count, names, ref size, data);
                 if (code!=0) throw new Win32Exception(code);
-                Version result=null;
+                InstalledPackage result=null;
                 for (int i=0; i<count; i++) {
-                    var parts=Marshal.PtrToStringUni(Marshal.ReadIntPtr(names, i*IntPtr.Size)).Split('_');
+                    var fullName=Marshal.PtrToStringUni(Marshal.ReadIntPtr(names, i*IntPtr.Size));
+                    var parts=fullName.Split('_');
                     Version v;
                     if (parts.Length==5 && parts[0]=="OpenAI.Codex" && parts[3]=="" &&
-                        parts[4]=="2p2nqsd0c76g0" && Version.TryParse(parts[1],out v) && (result==null || v>result)) result=v;
+                        parts[4]=="2p2nqsd0c76g0" && Version.TryParse(parts[1],out v) && (result==null || v>result.Version))
+                        result=new InstalledPackage(v,fullName);
                 }
                 return result;
             } finally { Marshal.FreeHGlobal(data); Marshal.FreeHGlobal(names); }
@@ -122,7 +128,7 @@ namespace Updater {
             var request=(HttpWebRequest)WebRequest.Create(url);
             if(start>0) request.AddRange(start);
             request.AllowAutoRedirect=false;
-            request.UserAgent="ChatGPT-Update-Helper/1.1 (Windows)";
+            request.UserAgent="ChatGPT-Update-Helper/1.2 (Windows)";
             request.CachePolicy=new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
             request.Timeout=20000;
             request.ReadWriteTimeout=30000;

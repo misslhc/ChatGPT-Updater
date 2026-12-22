@@ -64,6 +64,7 @@ namespace Updater {
                         throw new InvalidDataException("安装包的名称、发布者、版本或架构不匹配。");
                 }
             }
+            if(license==null) return;
             var xml=ReadXml(license);
             if(xml.Name.LocalName!="License" || xml.Attribute("LicenseID")==null)
                 throw new InvalidDataException("离线许可证格式不正确。");
@@ -74,7 +75,9 @@ namespace Updater {
     internal sealed class Pair {
         public readonly string Package,License;
         bool ownPackage,ownLicense;
-        public Pair(string directory,string arch) {
+        readonly bool useOfflineLicense;
+        public Pair(string directory,string arch,bool useOfflineLicense=true) {
+            this.useOfflineLicense=useOfflineLicense;
             string key=Guid.NewGuid().ToString("N");
             Package=Path.Combine(directory,"ChatGPT-"+arch+"-"+key+".msix");
             License=Path.Combine(directory,"ChatGPT-License-"+key+".xml");
@@ -85,6 +88,7 @@ namespace Updater {
                 ownPackage=true;
                 Release.Transfer(url,f,r.Source==UpdateSource.Store?r.Size:4294967296L,progress,token);
             }
+            if(!useOfflineLicense) return;
             using(var f=new FileStream(License,FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
                 ownLicense=true;
                 Release.Transfer(Release.License,f,1048576,null,token);
@@ -92,7 +96,7 @@ namespace Updater {
         }
         public T Verified<T>(Release r,Func<T> action,CancellationToken token=default(CancellationToken)) {
             using(var msix=File.Open(Package,FileMode.Open,FileAccess.Read,FileShare.Read))
-            using(var xml=File.Open(License,FileMode.Open,FileAccess.Read,FileShare.Read)) {
+            using(var xml=useOfflineLicense?File.Open(License,FileMode.Open,FileAccess.Read,FileShare.Read):null) {
                 if(r.Source==UpdateSource.Store) Store.Verify(msix,r,token);
                 token.ThrowIfCancellationRequested();
                 Trust.Signature(Package);
@@ -112,7 +116,12 @@ namespace Updater {
         }
         public bool Clean() { return Remove(Package,ownPackage) & Remove(License,ownLicense); }
 
-        public int Install() {
+        public int Install(InstallPlan plan,Release release) {
+            var current=Local.FindPackage();
+            if(current!=null && current.Version>=release.Number) return 0;
+            plan.Validate(release,current);
+            if(!plan.Disk.SystemDisk) return VolumeDeployment.Install(plan,Package,release);
+            if(!useOfflineLicense) throw new InvalidOperationException("系统盘部署需要离线许可证。");
             var system=Environment.SystemDirectory;
             var info=new ProcessStartInfo {
                 FileName=Path.Combine(system,"dism.exe"),WorkingDirectory=system,

@@ -104,9 +104,74 @@ namespace Updater {
             png.Frames.Add(BitmapFrame.Create(target));
             using(var f=File.Create("work\\"+file+".png")) png.Save(f);
         }
+        static void RejectLocation(Action action,string name) {
+            try { action(); } catch(IOException) {Console.WriteLine("PASS rejected "+name);return;}
+            throw new Exception("FAILED: accepted "+name);
+        }
+        static void DiskTests(PanelWindow panel,Release release) {
+            var system=InstallDisk.Read(InstallDisk.SystemRoot,true);
+            var second=new InstallDisk(system.Root==@"D:\"?@"E:\":@"D:\",
+                @"\\?\Volume{dc7cab69-0000-4000-8000-000000000001}",170L<<30);
+            Assert(InstallPlan.Create(null,()=>null)==null,"cancel install before download");
+            var first=InstallPlan.Create(null,()=>second);
+            Assert(first.FirstInstall && first.Disk==second && !second.SystemDisk,"first install on second disk");
+            var update=new InstallPlan(second,second.Root+@"WindowsApps\OpenAI.Codex_old");
+            update.CheckLocation(second.Root+@"WindowsApps\OpenAI.Codex_new");
+            Assert(!update.FirstInstall && update.Disk==second,"new version in existing non-system store");
+            RejectLocation(()=>update.CheckLocation(system.Root+@"WindowsApps\OpenAI.Codex_new"),"drive change");
+            RejectLocation(()=>update.CheckLocation(second.Root+@"Elsewhere\OpenAI.Codex_new"),"store change");
+            var original=new InstallPlan(system,system.Root+@"Program Files\WindowsApps\old");
+            RejectLocation(()=>original.Validate(release,null),"uninstall while downloading");
+            var fresh=new InstallPlan(system,null);
+            RejectLocation(()=>fresh.Validate(release,new InstalledPackage(release.Number,"dummy")),"installation while downloading");
+            RejectLocation(()=>new InstallDisk(system.Root,"replaced",0).Recheck(true),"drive letter reuse");
+            RejectLocation(()=>VolumeDeployment.Registration(new InstallDisk(@"X:\","invalid",0)),"invalid volume ID");
+            string file=@"C:\A & B\测试 '1'.msix";
+            var deploy=VolumeDeployment.Deployment(second,file);
+            var register=VolumeDeployment.Registration(second);
+            Assert(!deploy.UseShellExecute && deploy.EnvironmentVariables["CHATGPT_VERIFIED_PACKAGE"]==file &&
+                !deploy.Arguments.Contains(file) && deploy.Arguments.Contains("-Volume $volume") &&
+                register.Verb=="runas" && !register.Arguments.Contains("Add-AppxPackage") &&
+                register.Arguments.Contains(second.Root+"WindowsApps"),"per-user deploy and separate volume registration");
+            panel.Render(null,release);
+            var confirm=(System.Windows.Controls.Button)panel.Win.FindName("ConfirmDisk");
+            var cancel=(System.Windows.Controls.Button)panel.Win.FindName("CancelDisk");
+            var list=(System.Windows.Controls.ListBox)panel.Win.FindName("Disks");
+            var overlay=(FrameworkElement)panel.Win.FindName("DiskOverlay");
+            panel.ShowDisks(new[]{system,second});
+            list.SelectedIndex=1;
+            Assert(overlay.Visibility==Visibility.Visible && confirm.IsEnabled &&
+                confirm.Content.ToString().EndsWith(second.Root.Substring(0,2)),"picker reflects selected drive");
+            Image(panel.Win,"disk");
+            cancel.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            Assert(overlay.Visibility==Visibility.Collapsed && ((FrameworkElement)panel.Win.FindName("MainContent")).IsEnabled,
+                "picker cancellation restores main window");
+            panel.ShowDisks(new InstallDisk[0]);
+            Assert(!confirm.IsEnabled,"no usable disk disables confirmation");
+            cancel.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+        }
+        static void LocalDisks() {
+            var disks=InstallDisk.Choices();
+            foreach(var disk in disks) Console.WriteLine(disk.Title+" "+disk.FreeText);
+            Assert(disks.Any(d=>d.SystemDisk),"detect system volume");
+            var future=new Release {Number=new Version("99.98.97.96"),Arch=Local.Architecture};
+            var installed=Local.FindPackage();
+            var plan=InstallPlan.Create(installed,()=>{
+                if(installed!=null) throw new Exception("Unexpected disk prompt on upgrade");
+                return disks[0];
+            });
+            plan.Validate(future,installed);
+            if(installed!=null) {
+                Console.WriteLine(installed.Location);
+                Assert(!plan.FirstInstall && plan.Disk.Root==Path.GetPathRoot(installed.Location),"retain actual installation drive");
+                plan.Validate(new Release {Number=installed.Version,Arch=Local.Architecture},installed);
+            } else Assert(plan.FirstInstall,"first install without registered package");
+            Console.WriteLine("PASS read-only package and disk validation");
+        }
         [STAThread]
         static int Main(string[] args) {
             try {
+                if(args.Length==1 && args[0]=="disks") { LocalDisks();return 0; }
                 if(args.Length==3 && args[0]=="replace") {
                     ScheduleTests(Path.GetFullPath(args[1]),Path.GetFullPath(args[2]));
                     return 0;
@@ -153,6 +218,9 @@ namespace Updater {
                 using(var l=File.OpenRead(pair.License)) {
                     Trust.Identity(f,l,r);
                     f.Position=0;
+                    Trust.Identity(f,null,r);
+                    Console.WriteLine("PASS per-user package identity without offline license");
+                    f.Position=0;
                     Reject(()=>Trust.Identity(f,l,Release.Parse(json.Replace("x64","arm64"),"arm64")),"wrong MSIX identity");
                 }
                 Reject(()=>pair.Verified(r,()=>true),"unsigned MSIX");
@@ -166,6 +234,7 @@ namespace Updater {
                 var p=new PanelWindow();
                 Version old=new Version("26.1201.5006.0");
                 p.ShowSchedule(false,10,0,false);
+                DiskTests(p,r);
                 p.Render(old,r);
                 Image(p.Win,"available");
                 p.SelectSource(UpdateSource.Store);

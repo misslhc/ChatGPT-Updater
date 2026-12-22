@@ -1,7 +1,7 @@
 <h1 align="center">ChatGPT 更新助手</h1>
 
 <p align="center">
-  选择 OpenAI 官方离线源或微软商店，检查并安装 ChatGPT Windows 桌面版更新。
+  选择 OpenAI 官方离线源或微软商店，首次安装可选磁盘，后续更新沿用 ChatGPT 原安装位置。
 </p>
 
 <p align="center">
@@ -21,14 +21,22 @@
   <sub>界面示例 · 图中版本号和时间仅供演示</sub>
 </p>
 
-**这是第三方开源工具，与 OpenAI 无隶属关系。** 检查版本无需管理员权限。安装 ChatGPT 时，Windows 会请求管理员授权。公司电脑请先确认允许安装。
+**这是第三方开源工具，与 OpenAI 无隶属关系。** 检查版本无需管理员权限。安装时根据目标磁盘和当前配置，Windows 可能会请求管理员授权。公司电脑请先确认允许安装。
 
 ## 第一次使用
 
 1. **下载助手。** 只需保存 `ChatGPT-Updater.exe`，放在个人可写的本地文件夹中。助手需要 .NET Framework 4.8 或更高版本。
 2. **选择更新源。** 默认检查 OpenAI 官方离线源。点击顶部“微软商店”即可切换并重新检查。只比较所选源和本机版本，失败时不自动换源，本地版本更高时不降级。
-3. **安装更新。** 发现新版时，保存工作并从系统托盘退出 ChatGPT，点击“一键更新”。助手下载并校验文件后，按 Windows 提示确认授权。无需先卸载旧版。
-4. **核对结果。** 看到“更新成功”即可重新打开 ChatGPT。若显示“等待系统生效”，按提示注销并重新登录 Windows，或重启后再次检查。
+3. **安装或更新。** 当前账户未安装 ChatGPT 时，点击“下载安装”，选择磁盘并确认。已安装时，保存工作并从系统托盘退出 ChatGPT，点击“一键更新”，助手会沿用原安装位置。
+4. **核对结果。** 看到“安装成功”或“更新成功”即可重新打开 ChatGPT。若显示“等待系统生效”，按提示注销并重新登录 Windows，或重启后再次检查。
+
+## 选择安装磁盘
+
+首次安装时可选择本机可用的 NTFS 固定磁盘。Windows 管理应用目录，助手不会更改其他应用的默认安装盘。
+
+- **系统盘**使用 DISM 和 OpenAI 离线许可证进行设备预配，需要管理员授权，也会影响以后创建的账户。
+- **其他磁盘**使用 Windows PowerShell 的 [Add-AppxPackage -Volume](https://learn.microsoft.com/powershell/module/appx/add-appxpackage) 为当前账户安装。首次创建应用存储卷时可能需要管理员授权，Windows 会在该盘建立 WindowsApps 目录。这条路径不导入离线许可证，可能需要有效的 Microsoft Store 许可。
+- **更新时**不再弹出选盘窗口。助手会核对原磁盘和应用目录。若原盘不可用、下载期间安装状态变化，或同一版本的包已在其他磁盘上，助手会提示检查，不会自动改装到其他盘。
 
 ## 两个更新源
 
@@ -53,11 +61,11 @@
 
 | 常见问题 | 说明 |
 | --- | --- |
-| 文件从哪里下载？ | 助手来自本仓库的 [GitHub Releases](https://github.com/misslhc/ChatGPT-Updater/releases)。安装包来自 OpenAI 或微软。两种模式的 [离线许可证](https://persistent.oaistatic.com/codex-app-prod/ChatGPT-License.xml) 来自 OpenAI 的 `persistent.oaistatic.com`。 |
+| 文件从哪里下载？ | 助手来自本仓库的 [GitHub Releases](https://github.com/misslhc/ChatGPT-Updater/releases)。安装包来自 OpenAI 或微软。系统盘部署使用的[离线许可证](https://persistent.oaistatic.com/codex-app-prod/ChatGPT-License.xml) 来自 OpenAI 的 `persistent.oaistatic.com`。 |
 | 哪些文件有签名？ | 助手本身未做代码签名。微软可能返回 HTTP 临时链接，助手仅接受限定的微软分发域名，禁止重定向，使用微软 HTTPS 目录的大小和 SHA-256 核对商店包。安装 ChatGPT 前，助手会调用 Windows 验证 MSIX 数字签名，核对包名、发布者、版本和架构。XML 是离线许可证，由 Windows 在部署时验证。 |
 | 为什么需要管理员权限？ | 按照 [OpenAI 离线部署说明](https://learn.chatgpt.com/docs/enterprise/windows-deployment)，助手调用 Windows DISM 进行设备级预配，也会影响以后创建的用户。 |
 | 会改变哪些设置？ | 助手不修改 Windows Update、商店策略或系统代理，不读取聊天记录，无需登录 ChatGPT。只有启用提醒才会创建计划任务。 |
-| 安装文件会留下来吗？ | MSIX 和 XML 暂存在助手同目录。安装结束、失败或取消后，助手只清理本次创建的文件。断电、强制结束进程或文件被占用时可能有残留。 |
+| 安装文件会留下来吗？ | MSIX 和所需的 XML 暂存在助手同目录。安装结束、失败或取消后，助手只清理本次创建的文件。断电、强制结束进程或文件被占用时可能有残留。 |
 
 <details>
 <summary>核对历史发布版 v1.0.0 的 SHA-256</summary>
@@ -101,6 +109,7 @@ Get-FileHash -Algorithm SHA256 -LiteralPath .\ChatGPT-Updater.exe
 ```
 
 - 编译结果位于 `dist\ChatGPT-Updater.exe`。测试程序在 `work\` 下生成界面预览。
+- `.\work\Tests.exe disks` 只读检查本机候选盘、当前账户的包路径和安装盘选择逻辑，不安装或移动应用。
 - `.\work\Tests.exe schedule` 读取当前用户的任务并在内存中构造计划任务定义，不注册任务。
 - `.\build.ps1 online` 编译联网测试程序。运行 `.\work\Online.exe` 检查 OpenAI 清单，`.\work\Online.exe store` 检查商店版本，`.\work\Online.exe store link` 验证取链。两种模式均可追加 `verify` 下载、验证并清理完整安装包，例如 `.\work\Online.exe store verify`。不会安装 ChatGPT。
 - `.\work\Tests.exe replace <旧版EXE路径> <新版EXE路径>` 在内存中模拟新版接管、重复启用和关闭，不写入真实任务。
